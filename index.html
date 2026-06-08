@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр: как говорить в период изменений</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Spectral:wght@400;500;600&display=swap');
+
+  :root {
+    --paper: #f4f0e8;
+    --paper-deep: #ebe5d8;
+    --ink: #2a2622;
+    --ink-soft: #5a5248;
+    --line: #d8d0c0;
+    --bad: #a8503a;
+    --bad-bg: #f0e2da;
+    --good: #4a6b4f;
+    --good-bg: #e2ebe0;
+    --accent: #b5702a;
+    --shadow: rgba(42, 38, 34, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: transparent;
+    color: var(--ink);
+    font-family: 'Spectral', Georgia, serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* Тренажёр заполняет слайд 16:9.
+     Берём всю доступную высоту фрейма, ширину выводим из неё по пропорции,
+     но не уже доступной ширины. Так контент всегда вписан в кадр слайда. */
+  .wrap {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: clamp(14px, 2.4vh, 26px) clamp(18px, 3vw, 40px);
+    display: flex;
+    flex-direction: column;
+  }
+  @supports (height: 100dvh) {
+    html, body { height: 100dvh; }
+  }
+
+  /* --- header (закреплён сверху) --- */
+  .head { margin-bottom: 14px; flex-shrink: 0; }
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 7px;
+    font-weight: 600;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: clamp(22px, 4vw, 30px);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin-bottom: 9px;
+  }
+  .lede {
+    color: var(--ink-soft);
+    font-size: 15px;
+    max-width: 56ch;
+  }
+
+  /* --- mode switch (закреплён) --- */
+  .modes {
+    display: flex;
+    gap: 0;
+    margin: 0 0 14px;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .mode-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--line);
+    padding: 12px 14px;
+    font-family: 'Spectral', serif;
+    font-size: 14px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    text-align: left;
+  }
+  .mode-btn:last-child { border-right: none; }
+  .mode-btn:hover { background: var(--paper-deep); }
+  .mode-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .mode-btn b { display: block; font-weight: 600; font-size: 15px; margin-bottom: 1px; }
+  .mode-btn span { font-size: 12px; opacity: 0.75; }
+
+  /* --- зона задания заполняет остаток высоты --- */
+  #stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  ::-webkit-scrollbar { width: 7px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* --- progress --- */
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    flex-shrink: 0;
+  }
+  .dots { display: flex; gap: 5px; }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--line);
+    transition: background 0.3s, transform 0.3s;
+  }
+  .dot.done { background: var(--good); }
+  .dot.current { background: var(--accent); transform: scale(1.35); }
+
+  /* --- card: две колонки на широком слайде --- */
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: clamp(16px, 2.4vh, 24px) clamp(18px, 2.4vw, 28px);
+    box-shadow: 0 1px 0 var(--shadow);
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    grid-template-rows: 1fr auto;
+    column-gap: clamp(20px, 3vw, 40px);
+    row-gap: 12px;
+  }
+  .card-left {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    padding-right: clamp(16px, 2.4vw, 28px);
+  }
+  .card-right {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+  .card .nav {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .said-label {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 7px;
+  }
+  .said {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(20px, 2.6vw, 28px);
+    font-weight: 400;
+    line-height: 1.18;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+  .said::before, .said::after { content: '«'; }
+  .said::after { content: '»'; }
+  .why {
+    color: var(--bad);
+    font-size: 15px;
+    font-style: italic;
+    margin-bottom: 0;
+  }
+
+  /* --- mode A: choose --- */
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt {
+    text-align: left;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 12px 15px;
+    font-family: 'Spectral', serif;
+    font-size: 15px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s, transform 0.1s;
+    line-height: 1.35;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--ink-soft); transform: translateX(2px); }
+  .opt:disabled { cursor: default; }
+  .opt.right { background: var(--good-bg); border-color: var(--good); }
+  .opt.wrong { background: var(--bad-bg); border-color: var(--bad); opacity: 0.85; }
+  .opt .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-left: 8px;
+  }
+  .opt.right .tag { color: var(--good); }
+  .opt.wrong .tag { color: var(--bad); }
+
+  /* --- mode B: write --- */
+  textarea {
+    width: 100%;
+    min-height: 92px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 13px 15px;
+    font-family: 'Spectral', serif;
+    font-size: 16px;
+    color: var(--ink);
+    resize: vertical;
+    line-height: 1.45;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  textarea:disabled { opacity: 0.7; }
+
+  .reveal {
+    margin-top: 18px;
+    border-top: 1px dashed var(--line);
+    padding-top: 18px;
+    animation: fade 0.4s ease;
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .model-label {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--good);
+    margin-bottom: 7px;
+    font-weight: 600;
+  }
+  .model {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    line-height: 1.3;
+    background: var(--good-bg);
+    border-left: 3px solid var(--good);
+    padding: 12px 15px;
+    border-radius: 0 2px 2px 0;
+    margin-bottom: 16px;
+  }
+  .note {
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .note b { color: var(--ink); font-weight: 600; }
+
+  .self-check {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .self-check p { margin-bottom: 8px; }
+  .check-row { display: flex; gap: 8px; margin-top: 12px; }
+  .check-row button {
+    flex: 1;
+    padding: 9px;
+    border-radius: 2px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font-family: 'Spectral', serif;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .check-row button:hover { background: var(--paper-deep); }
+  .check-row button.picked-yes { background: var(--good-bg); border-color: var(--good); }
+  .check-row button.picked-no { background: var(--bad-bg); border-color: var(--bad); }
+
+  /* --- footer nav --- */
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    flex-shrink: 0;
+  }
+  .btn {
+    font-family: 'Spectral', serif;
+    font-size: 15px;
+    padding: 11px 22px;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:disabled { opacity: 0.25; }
+
+  .reveal-btn {
+    margin-top: 16px;
+    width: 100%;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper);
+  }
+  .reveal-btn:disabled { display: none; }
+
+  /* --- end screen --- */
+  .end {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .end h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 30px;
+    margin-bottom: 12px;
+  }
+  .end p { color: var(--ink-soft); font-size: 16px; margin-bottom: 24px; max-width: 44ch; margin-inline: auto; }
+  .score { font-family: 'Fraunces', serif; font-size: 52px; color: var(--accent); line-height: 1; margin-bottom: 6px; }
+
+  .hidden { display: none !important; }
+
+  /* В невысоких фреймах прячем вводный текст, чтобы заданию хватило места */
+  @media (max-height: 600px) {
+    .lede { display: none; }
+    .head { margin-bottom: 10px; }
+    h1 { font-size: clamp(19px, 3.5vw, 24px); }
+  }
+  @media (max-height: 480px) {
+    .head { margin-bottom: 8px; }
+    .kicker { margin-bottom: 4px; }
+    .modes { margin-bottom: 10px; }
+    .mode-btn { padding: 8px 12px; }
+    .mode-btn span { display: none; }
+  }
+
+  /* Узкий или портретный фрейм: одна колонка, скроллится вся карточка */
+  @media (max-aspect-ratio: 5/4), (max-width: 620px) {
+    .card {
+      display: block;
+      overflow-y: auto;
+    }
+    .card-left {
+      border-right: none;
+      padding-right: 0;
+      overflow: visible;
+      margin-bottom: 16px;
+    }
+    .card-right { overflow: visible; }
+    .card .nav { margin-top: 16px; }
+    .said { font-size: clamp(20px, 5vw, 25px); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="kicker">Речь руководителя в период изменений</div>
+    <h1>Та же мысль — другими словами</h1>
+    <p class="lede">Привычные фразы вылетают на автомате. В спокойное время их почти не замечают. В период перемен они звучат громче — и либо давят, либо поддерживают. Здесь можно потренироваться ловить их и переформулировать.</p>
+  </div>
+
+  <div class="modes">
+    <button class="mode-btn active" data-mode="recognize">
+      <b>Узнавание</b><span>выбрать удачную замену</span>
+    </button>
+    <button class="mode-btn" data-mode="produce">
+      <b>Своими словами</b><span>сформулировать самому</span>
+    </button>
+  </div>
+
+  <div id="stage"></div>
+
+</div>
+
+<script>
+const ITEMS = [
+  {
+    said: "Просто привыкните",
+    why: "Обесценивает усилие — будто адаптация ничего не стоит.",
+    model: "Дайте себе время, всё новое требует практики",
+    note: "Разница в том, что вы признаёте: переход — это работа, а не щелчок пальцами. Человек слышит, что его усилие замечено.",
+    options: [
+      { t: "Дайте себе время, всё новое требует практики", ok: true },
+      { t: "Тут не к чему привыкать, всё то же самое", ok: false },
+      { t: "Привыкнете, как все привыкли", ok: false }
+    ]
+  },
+  {
+    said: "Вы сопротивляетесь",
+    why: "Звучит как диагноз и обвинение — диалог закрывается.",
+    model: "Что мешает двигаться вперёд? Давай разберёмся",
+    note: "Вместо ярлыка — вопрос. Сопротивление почти всегда про конкретную помеху, а не про вредность. Спросив, вы её находите.",
+    options: [
+      { t: "Что мешает двигаться вперёд? Давай разберёмся", ok: true },
+      { t: "Почему вы всё время против?", ok: false },
+      { t: "Сопротивление тут не поможет", ok: false }
+    ]
+  },
+  {
+    said: "Это несложно",
+    why: "Если человек застрял, он слышит: «значит, со мной что-то не так».",
+    model: "Покажи, где именно застреваешь, и найдём решение вместе",
+    note: "Сложность — штука субъективная. Вы убираете оценку и переходите к тому, что реально поможет: к конкретной точке затыка.",
+    options: [
+      { t: "Покажи, где именно застреваешь, и найдём решение вместе", ok: true },
+      { t: "Да это элементарно, смотри", ok: false },
+      { t: "Не понимаю, что тут может быть трудного", ok: false }
+    ]
+  },
+  {
+    said: "Все уже перешли",
+    why: "Давит сравнением и подсовывает стыд — будто человек отстал.",
+    model: "Что тебе нужно, чтобы сделать следующий шаг?",
+    note: "Чужой темп — не аргумент. Вопрос возвращает фокус к этому человеку и к тому, чего ему не хватает прямо сейчас.",
+    options: [
+      { t: "Что тебе нужно, чтобы сделать следующий шаг?", ok: true },
+      { t: "Все справились, а ты чего?", ok: false },
+      { t: "Ты последний, кто ещё не перешёл", ok: false }
+    ]
+  },
+  {
+    said: "Разберётесь сами",
+    why: "Человек слышит, что его оставили один на один с трудностью.",
+    model: "Вот кто может помочь, если возникнут вопросы",
+    note: "Автономия — это хорошо, но не когда она звучит как «меня это не касается». Один названный контакт меняет ощущение целиком.",
+    options: [
+      { t: "Вот кто может помочь, если возникнут вопросы", ok: true },
+      { t: "Это твоя зона ответственности, действуй", ok: false },
+      { t: "Не маленький, справишься", ok: false }
+    ]
+  },
+  {
+    said: "Успокойтесь",
+    why: "Обесценивает эмоцию и обычно даёт обратный эффект — напряжение растёт.",
+    model: "Понимаю, что это непросто. Вот что я знаю прямо сейчас…",
+    note: "Никто ещё не успокоился от слова «успокойся». Работает другое: признать эмоцию и дать опору — факты, ясность, следующий шаг.",
+    options: [
+      { t: "Понимаю, что это непросто. Вот что я знаю прямо сейчас…", ok: true },
+      { t: "Давай без паники", of: false, ok: false },
+      { t: "Не из-за чего так переживать", ok: false }
+    ]
+  },
+  {
+    said: "Это было давно решено",
+    why: "Ставит точку и закрывает разговор — обсуждать как будто нечего.",
+    model: "Решение принято. Давай обсудим, как нам лучше с этим работать",
+    note: "Факт решения можно не прятать. Но разговор переносится с «почему так» на «как теперь жить» — там у человека есть влияние.",
+    options: [
+      { t: "Решение принято. Давай обсудим, как нам лучше с этим работать", ok: true },
+      { t: "Поезд ушёл, обсуждать поздно", ok: false },
+      { t: "Это не нам с тобой решать", ok: false }
+    ]
+  },
+  {
+    said: "Не выдумывай проблему",
+    why: "После такого человек просто перестаёт говорить о трудностях.",
+    model: "Расскажи подробнее, хочу понять, что происходит",
+    note: "Если для него это проблема — значит, проблема есть, как минимум для него. Интерес вместо отрицания держит канал открытым.",
+    options: [
+      { t: "Расскажи подробнее, хочу понять, что происходит", ok: true },
+      { t: "Тебе кажется, ничего страшного", ok: false },
+      { t: "Опять ты драматизируешь", ok: false }
+    ]
+  }
+];
+
+let mode = 'recognize';
+let idx = 0;
+let answered = false;
+let correct = 0;
+const stage = document.getElementById('stage');
+
+document.querySelectorAll('.mode-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.dataset.mode === mode) return;
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.mode;
+    idx = 0; answered = false; correct = 0;
+    render();
+  });
+});
+
+function shuffle(a){ return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(p=>p[1]); }
+
+function dotsHTML(){
+  let d = '<div class="dots">';
+  for (let i=0;i<ITEMS.length;i++){
+    let cls = 'dot';
+    if (i < idx) cls += ' done';
+    if (i === idx) cls += ' current';
+    d += `<span class="${cls}"></span>`;
+  }
+  return d + '</div>';
+}
+
+function render(){
+  if (idx >= ITEMS.length){ renderEnd(); return; }
+  const it = ITEMS[idx];
+  answered = false;
+
+  let right = '';
+  let leftExtra = '';
+
+  if (mode === 'recognize'){
+    const opts = shuffle(it.options);
+    right += '<div class="said-label">Что скажете вместо этого?</div><div class="opts">';
+    opts.forEach((o,i)=>{
+      right += `<button class="opt" data-ok="${o.ok}" data-i="${i}">${o.t}</button>`;
+    });
+    right += '</div>';
+    leftExtra = `<div class="reveal hidden" id="rec-note">
+        <div class="note">${it.note}</div>
+      </div>`;
+  } else {
+    right += `
+      <div class="said-label">Как бы сказали вы?</div>
+      <textarea id="ans" placeholder="Напишите свою версию…"></textarea>
+      <button class="btn reveal-btn" id="show">Показать разбор</button>`;
+    leftExtra = `<div class="reveal hidden" id="prod-note">
+        <div class="model-label">Бережный вариант</div>
+        <div class="model">${it.model}</div>
+        <div class="note">${it.note}</div>
+        <div class="self-check">
+          <p>Сравните со своей версией. Если хоть на одно «нет» — стоит переписать:</p>
+          <p>· звучит как вопрос/приглашение, а не как оценка?<br>
+             · человек поймёт, что делать дальше?<br>
+             · вы бы сказали это вслух, не поморщившись?</p>
+          <div class="check-row">
+            <button id="hit">Моя версия близка</button>
+            <button id="miss">Скорее съехал в старую</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const body = `
+    <div class="meta">
+      <span>Фраза ${idx+1} из ${ITEMS.length}</span>
+      ${dotsHTML()}
+    </div>
+    <div class="card">
+      <div class="card-left">
+        <div class="said-label">Привычная фраза</div>
+        <div class="said">${it.said}</div>
+        <div class="why">${it.why}</div>
+        ${leftExtra}
+      </div>
+      <div class="card-right">
+        ${right}
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="prev" ${idx===0?'disabled':''}>← Назад</button>
+        <button class="btn" id="next" disabled>Дальше →</button>
+      </div>
+    </div>`;
+
+  stage.innerHTML = body;
+  wire(it);
+}
+
+function wire(it){
+  const next = document.getElementById('next');
+  const prev = document.getElementById('prev');
+  prev.onclick = ()=>{ if(idx>0){idx--; render();} };
+  next.onclick = ()=>{ idx++; render(); };
+
+  if (mode === 'recognize'){
+    stage.querySelectorAll('.opt').forEach(btn=>{
+      btn.onclick = ()=>{
+        if (answered) return;
+        answered = true;
+        const isOk = btn.dataset.ok === 'true';
+        if (isOk) correct++;
+        stage.querySelectorAll('.opt').forEach(b=>{
+          b.disabled = true;
+          if (b.dataset.ok === 'true'){
+            b.classList.add('right');
+            b.innerHTML += '<span class="tag">✓ бережно</span>';
+          } else if (b === btn){
+            b.classList.add('wrong');
+            b.innerHTML += '<span class="tag">✕</span>';
+          }
+        });
+        document.getElementById('rec-note').classList.remove('hidden');
+        next.disabled = false;
+        next.textContent = idx === ITEMS.length-1 ? 'Итог →' : 'Дальше →';
+      };
+    });
+  } else {
+    const show = document.getElementById('show');
+    const ta = document.getElementById('ans');
+    show.onclick = ()=>{
+      document.getElementById('prod-note').classList.remove('hidden');
+      show.disabled = true;
+      ta.disabled = true;
+    };
+    document.getElementById('hit').onclick = ()=>{
+      correct++;
+      mark('hit');
+    };
+    document.getElementById('miss').onclick = ()=>{ mark('miss'); };
+    function mark(which){
+      const h = document.getElementById('hit'), m = document.getElementById('miss');
+      h.classList.remove('picked-yes'); m.classList.remove('picked-no');
+      if (which==='hit') h.classList.add('picked-yes'); else m.classList.add('picked-no');
+      next.disabled = false;
+      next.textContent = idx === ITEMS.length-1 ? 'Итог →' : 'Дальше →';
+    }
+  }
+}
+
+function renderEnd(){
+  const total = ITEMS.length;
+  let line;
+  if (mode === 'recognize'){
+    if (correct === total) line = "Ни одной мимо. Ухо натренировано — теперь попробуйте режим «своими словами».";
+    else if (correct >= total*0.6) line = "Почти везде поймали разницу. Сложные места — это нормально, на них и стоит присмотреться.";
+    else line = "Несколько фраз ушли в старую колею — это и есть самое полезное место для тренировки.";
+  } else {
+    line = "Самооценка — штука честная ровно настолько, насколько честны вы. Если хоть раз поймали себя на старой формулировке — уже видите, где привычка сильнее намерения.";
+  }
+
+  stage.innerHTML = `
+    <div class="card end">
+      <div class="score">${correct}/${total}</div>
+      <h2>${mode==='recognize' ? 'Узнавание пройдено' : 'Готово'}</h2>
+      <p>${line}</p>
+      <button class="btn" id="again">Пройти заново</button>
+    </div>`;
+  document.getElementById('again').onclick = ()=>{ idx=0; correct=0; answered=false; render(); };
+}
+
+render();
+</script>
+</body>
+</html>
